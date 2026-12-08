@@ -32,6 +32,32 @@ namespace mc
 
 		template <typename T>
 		bool default_compare(T& a, T& b)
+			requires sortable<T> && comparable<T>;
+	}
+
+	template <sort_algo alg = sort_algo::intro, sortable T>
+	void sort(mc::vector<T>& v, function_ref<bool(T&, T&)> compare =
+	                                function_ref(internal::default_compare<T>));
+
+	template <sort_algo alg = sort_algo::intro, sortable T, size_t N>
+	void sort(T (&arr)[N],
+	          function_ref<bool(T&, T&)> compare = internal::default_compare<T>);
+
+	template <sort_algo alg = sort_algo::intro, sortable T>
+	void sort(T* arr, uint32_t size,
+	          function_ref<bool(T&, T&)> compare = internal::default_compare<T>);
+
+	template <sort_algo alg = sort_algo::intro, sortable T>
+	void sort(T* arr, uint32_t start, uint32_t end, uint32_t depth,
+	          function_ref<bool(T&, T&)>& compare);
+}
+
+namespace mc
+{
+	namespace internal
+	{
+		template <typename T>
+		bool default_compare(T& a, T& b)
 			requires sortable<T> && comparable<T>
 		{
 			return a < b;
@@ -86,9 +112,8 @@ namespace mc
 		}
 	}
 
-	template <sort_algo alg = sort_algo::intro, sortable T>
-	void sort(mc::vector<T>& v, function_ref<bool(T&, T&)> compare =
-	                                function_ref(internal::default_compare<T>))
+	template <sort_algo alg, sortable T>
+	void sort(mc::vector<T>& v, function_ref<bool(T&, T&)> compare)
 	{
 		uint32_t depth {0};
 		if constexpr (alg == sort_algo::intro)
@@ -97,9 +122,8 @@ namespace mc
 		sort<alg>(v.data(), 0, v.size(), depth, compare);
 	}
 
-	template <sort_algo alg = sort_algo::intro, sortable T, size_t N>
-	void sort(T (&arr)[N],
-	          function_ref<bool(T&, T&)> compare = internal::default_compare<T>)
+	template <sort_algo alg, sortable T, size_t N>
+	void sort(T (&arr)[N], function_ref<bool(T&, T&)> compare)
 	{
 		uint32_t depth {0};
 		if constexpr (alg == sort_algo::intro)
@@ -108,9 +132,8 @@ namespace mc
 		sort<alg>(arr, 0, N, depth, compare);
 	}
 
-	template <sort_algo alg = sort_algo::intro, sortable T>
-	void sort(T* arr, uint32_t size,
-	          function_ref<bool(T&, T&)> compare = internal::default_compare<T>)
+	template <sort_algo alg, sortable T>
+	void sort(T* arr, uint32_t size, function_ref<bool(T&, T&)> compare)
 	{
 		uint32_t depth {0};
 		if constexpr (alg == sort_algo::intro)
@@ -119,7 +142,7 @@ namespace mc
 		sort<alg>(arr, 0, size, depth, compare);
 	}
 
-	template <sort_algo alg = sort_algo::intro, sortable T>
+	template <sort_algo alg, sortable T>
 	void sort(T* arr, uint32_t start, uint32_t end, uint32_t depth,
 	          function_ref<bool(T&, T&)>& compare)
 	{

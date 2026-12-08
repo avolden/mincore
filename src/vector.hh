@@ -15,12 +15,7 @@ namespace mc
 	// because no capabilities are checked, but this is necessary to prevent always
 	// defining the class to use the vector.
 
-	template <typename T>
-	concept vector_type =
-		!is_complete<T> ||
-		(destructible<T> && (copy_constructible<T> || move_constructible<T>));
-
-	template <vector_type T>
+	template <internal::vector_type T>
 	class vector
 	{
 	public:
@@ -111,7 +106,7 @@ namespace mc
 
 namespace mc
 {
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::vector(uint32_t size)
 		requires(!is_complete<T> || default_constructible<T>)
 	: size_ {size}
@@ -122,7 +117,7 @@ namespace mc
 			new (arr_ + i) T;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::vector(uint32_t size, T const& val)
 		requires(!is_complete<T> || copy_constructible<T>)
 	: size_ {size}
@@ -133,7 +128,7 @@ namespace mc
 			new (arr_ + i) T(val);
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::vector(std::initializer_list<T> ilist)
 		requires(!is_complete<T> || copy_constructible<T>)
 	: size_ {static_cast<uint32_t>(ilist.size())}
@@ -144,7 +139,7 @@ namespace mc
 			new (arr_ + i) T(ilist.begin()[i]);
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::vector(vector const& other)
 		requires(!is_complete<T> || copy_constructible<T>)
 	: size_ {other.size_}
@@ -155,7 +150,7 @@ namespace mc
 			new (arr_ + i) T(other.arr_[i]);
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::vector(vector&& other)
 	: arr_ {other.arr_}
 	, size_ {other.size_}
@@ -166,7 +161,7 @@ namespace mc
 		other.cap_ = 0;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::~vector()
 	{
 		for (uint32_t i {0}; i < size_; ++i)
@@ -176,79 +171,79 @@ namespace mc
 			free(arr_, cap_, alignof(T));
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	bool vector<T>::empty() const
 	{
 		return size_ == 0;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	uint32_t vector<T>::size() const
 	{
 		return size_;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	uint32_t vector<T>::capacity() const
 	{
 		return cap_;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T* vector<T>::data() &
 	{
 		return arr_;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T const* vector<T>::data() const&
 	{
 		return arr_;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>::operator array_view<T>() const&
 	{
 		return {arr_, size_};
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T& vector<T>::operator[](uint32_t idx) &
 	{
 		return arr_[idx];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T const& vector<T>::operator[](uint32_t idx) const&
 	{
 		return arr_[idx];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T& vector<T>::front() &
 	{
 		return arr_[0];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T const& vector<T>::front() const&
 	{
 		return arr_[0];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T& vector<T>::back() &
 	{
 		return arr_[size_ - 1];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	T const& vector<T>::back() const&
 	{
 		return arr_[size_ - 1];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::clear()
 	{
 		for (uint32_t i {0}; i < size_; ++i)
@@ -257,21 +252,21 @@ namespace mc
 		size_ = 0;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::reserve(uint32_t cap)
 	{
 		if (cap > cap_)
 			realloc(cap);
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::fit()
 	{
 		if (cap_ > size_)
 			realloc(size_);
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>& vector<T>::operator=(vector const& other)
 		requires(!is_complete<T> || copy_constructible<T>)
 	{
@@ -290,7 +285,7 @@ namespace mc
 		return *this;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	vector<T>& vector<T>::operator=(vector&& other)
 	{
 		for (uint32_t i {0}; i < size_; ++i)
@@ -310,7 +305,7 @@ namespace mc
 		return *this;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::resize(uint32_t size)
 		requires default_constructible<T>
 	{
@@ -342,7 +337,7 @@ namespace mc
 		size_ = size;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::resize(uint32_t size, T const& val)
 		requires copy_constructible<T>
 	{
@@ -374,7 +369,7 @@ namespace mc
 		size_ = size;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	template <typename... Args>
 	T& vector<T>::emplace_back(Args&&... args)
 		requires constructible_from<T, Args...>
@@ -393,14 +388,14 @@ namespace mc
 		return arr_[size_ - 1];
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::pop_back()
 	{
 		arr_[size_ - 1].~T();
 		--size_;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	template <typename... Args>
 	uint32_t vector<T>::emplace(uint32_t idx, Args&&... args)
 		requires constructible_from<T, Args...>
@@ -483,7 +478,7 @@ namespace mc
 		return idx;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	uint32_t vector<T>::insert(uint32_t idx, T const& val, uint32_t count)
 		requires copy_constructible<T> && copy_assignable<T>
 	{
@@ -572,7 +567,7 @@ namespace mc
 		return idx;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	uint32_t vector<T>::insert(uint32_t idx, T&& val)
 		requires move_constructible<T> && move_assignable<T>
 	{
@@ -645,7 +640,7 @@ namespace mc
 		return idx;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	uint32_t vector<T>::insert(uint32_t idx, std::initializer_list<T> ilist)
 		requires copy_constructible<T> && copy_assignable<T>
 	{
@@ -745,7 +740,7 @@ namespace mc
 		return idx;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::swap(uint32_t idx1, uint32_t idx2)
 		requires move_constructible<T> && move_assignable<T>
 	{
@@ -754,7 +749,7 @@ namespace mc
 		arr_[idx2] = static_cast<T&&>(tmp);
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	uint32_t vector<T>::erase(uint32_t idx, uint32_t count)
 		requires move_assignable<T>
 	{
@@ -768,7 +763,7 @@ namespace mc
 		return idx;
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::swap_pop_back(uint32_t idx)
 		requires move_assignable<T>
 	{
@@ -777,7 +772,7 @@ namespace mc
 		pop_back();
 	}
 
-	template <vector_type T>
+	template <internal::vector_type T>
 	void vector<T>::realloc(uint32_t cap)
 	{
 		T* new_arr = reinterpret_cast<T*>(alloc(sizeof(T) * cap, alignof(T)));

@@ -23,7 +23,7 @@ namespace mc
 
 	template <typename To, typename From>
 	concept assignable_from = requires(To lhs, From&& rhs) {
-		{ lhs = static_cast<From &&>(rhs) } -> same_as<To>;
+		{ lhs = static_cast<From&&>(rhs) } -> same_as<To>;
 	};
 
 	template <typename T>
@@ -60,4 +60,14 @@ namespace mc
 
 	template <typename T>
 	concept enumeration = __is_enum(T);
+
+	// internal concepts used for constraints on classes/structs, that have no meaning by
+	// themselves
+	namespace internal
+	{
+		template <typename T>
+		concept vector_type =
+			!is_complete<T> ||
+			(destructible<T> && (copy_constructible<T> || move_constructible<T>));
+	}
 }

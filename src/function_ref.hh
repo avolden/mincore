@@ -28,6 +28,9 @@ namespace mc
 
 		using fn_ptr = R (*)(Args...);
 	};
+
+	template <typename R, typename... Args>
+	function_ref(R (*)(Args...)) -> function_ref<R(Args...)>;
 }
 
 namespace mc

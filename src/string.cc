@@ -151,6 +151,21 @@ namespace mc
 		return string_view(DATA(*this), size());
 	}
 
+	string::operator mut_string_view() &
+	{
+		return mut_string_view(DATA(*this), size());
+	}
+
+	string_view string::to_view() const&
+	{
+		return string_view(DATA(*this), size());
+	}
+
+	mut_string_view string::to_view() &
+	{
+		return mut_string_view(DATA(*this), size());
+	}
+
 	char& string::operator[](uint32_t pos) &
 	{
 		return DATA(*this)[pos];

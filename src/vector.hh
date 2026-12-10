@@ -42,6 +42,9 @@ namespace mc
 		operator array_view<T>() const&;
 		operator mut_array_view<T>() &;
 
+		array_view<T>     to_view() const&;
+		mut_array_view<T> to_view() &;
+
 		T&       operator[](uint32_t idx) &;
 		T const& operator[](uint32_t idx) const&;
 		T&       front() &;
@@ -90,12 +93,14 @@ namespace mc
 
 		// Delete const rvalue version of these functions, to prevent implicit conversion
 		// from rvalue to const lvalue
-		T const* data() const&& = delete;
-				 operator array_view<T>() const&& = delete;
-				 operator mut_array_view<T>() && = delete;
-		T const& operator[](uint32_t idx) const&& = delete;
-		T const& front() const&& = delete;
-		T const& back() const&& = delete;
+		T const*          data() const&& = delete;
+						  operator array_view<T>() const&& = delete;
+						  operator mut_array_view<T>() && = delete;
+		array_view<T>     to_view() const&& = delete;
+		mut_array_view<T> to_view() && = delete;
+		T const&          operator[](uint32_t idx) const&& = delete;
+		T const&          front() const&& = delete;
+		T const&          back() const&& = delete;
 
 	private:
 		void realloc(uint32_t cap);
@@ -211,6 +216,18 @@ namespace mc
 
 	template <internal::vector_type T>
 	vector<T>::operator mut_array_view<T>() &
+	{
+		return {arr_, size_};
+	}
+
+	template <internal::vector_type T>
+	array_view<T> vector<T>::to_view() const&
+	{
+		return {arr_, size_};
+	}
+
+	template <internal::vector_type T>
+	mut_array_view<T> vector<T>::to_view() &
 	{
 		return {arr_, size_};
 	}

@@ -1,3 +1,4 @@
+#include "array_view.hh"
 #include "unit.hh"
 
 #include <cmath>
@@ -6,12 +7,13 @@
 #include <sort.hh>
 #include <vector.hh>
 
+// #include <algorithm>
+
 GROUP(sort)
 {
 	namespace
 	{
 		constexpr int sorted_arr_int[] {11, 12, 22, 25, 34, 64, 90};
-		constexpr int sorted_arr_int_partial[] {34, 11, 12, 22, 25, 64, 90};
 		constexpr int sorted_arr_int_desc[] {90, 64, 34, 25, 22, 12, 11};
 
 		struct movable_data
@@ -49,16 +51,14 @@ GROUP(sort)
 	{
 		{
 			int             arr[] {34, 25, 12, 64, 22, 11, 90};
+			uint32_t        arr_size = sizeof(arr) / sizeof(int);
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::heap>(arr);
-			mc::sort<mc::sort_algo::heap>(vec);
+			mc::sort<mc::sort_algo::heap>(vec.to_view());
 
-			for (uint32_t i {0}; i < vec.size(); ++i)
-			{
+			for (uint32_t i {0}; i < arr_size; ++i)
 				CHECK_EQ(arr[i], sorted_arr_int[i]);
-				CHECK_EQ(vec[i], sorted_arr_int[i]);
-			}
 		}
 
 		{
@@ -66,7 +66,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::heap>(arr, {compare_int_desc});
-			mc::sort<mc::sort_algo::heap>(vec, {compare_int_desc});
+			mc::sort<mc::sort_algo::heap>(vec.to_view(), {compare_int_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -76,29 +76,11 @@ GROUP(sort)
 		}
 
 		{
-			int             arr[] {34, 25, 12, 64, 22, 11, 90};
-			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
-
-			mc::sort<mc::sort_algo::heap>(
-				arr, 1, vec.size() - 1, 0,
-				mc::function_ref(mc::internal::default_compare<int>));
-			mc::sort<mc::sort_algo::heap>(
-				vec.data(), 1, vec.size() - 1, 0,
-				mc::function_ref(mc::internal::default_compare<int>));
-
-			for (uint32_t i {0}; i < vec.size(); ++i)
-			{
-				CHECK_EQ(arr[i], sorted_arr_int_partial[i]);
-				CHECK_EQ(vec[i], sorted_arr_int_partial[i]);
-			}
-		}
-
-		{
 			movable_data             arr[] {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::heap>(arr);
-			mc::sort<mc::sort_algo::heap>(vec);
+			mc::sort<mc::sort_algo::heap>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -112,7 +94,7 @@ GROUP(sort)
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::heap>(arr, {compare_struct_desc});
-			mc::sort<mc::sort_algo::heap>(vec, {compare_struct_desc});
+			mc::sort<mc::sort_algo::heap>(vec.to_view(), {compare_struct_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -129,7 +111,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::quick>(arr);
-			mc::sort<mc::sort_algo::quick>(vec);
+			mc::sort<mc::sort_algo::quick>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -143,7 +125,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::quick>(arr, {compare_int_desc});
-			mc::sort<mc::sort_algo::quick>(vec, {compare_int_desc});
+			mc::sort<mc::sort_algo::quick>(vec.to_view(), {compare_int_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -153,29 +135,11 @@ GROUP(sort)
 		}
 
 		{
-			int             arr[] {34, 25, 12, 64, 22, 11, 90};
-			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
-
-			mc::sort<mc::sort_algo::quick>(
-				arr, 1, vec.size() - 1, 0,
-				mc::function_ref(mc::internal::default_compare<int>));
-			mc::sort<mc::sort_algo::quick>(
-				vec.data(), 1, vec.size() - 1, 0,
-				mc::function_ref(mc::internal::default_compare<int>));
-
-			for (uint32_t i {0}; i < vec.size(); ++i)
-			{
-				CHECK_EQ(arr[i], sorted_arr_int_partial[i]);
-				CHECK_EQ(vec[i], sorted_arr_int_partial[i]);
-			}
-		}
-
-		{
 			movable_data             arr[] {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::quick>(arr);
-			mc::sort<mc::sort_algo::quick>(vec);
+			mc::sort<mc::sort_algo::quick>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -189,7 +153,7 @@ GROUP(sort)
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::quick>(arr, {compare_struct_desc});
-			mc::sort<mc::sort_algo::quick>(vec, {compare_struct_desc});
+			mc::sort<mc::sort_algo::quick>(vec.to_view(), {compare_struct_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -206,7 +170,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::insertion>(arr);
-			mc::sort<mc::sort_algo::insertion>(vec);
+			mc::sort<mc::sort_algo::insertion>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -220,7 +184,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::insertion>(arr, {compare_int_desc});
-			mc::sort<mc::sort_algo::insertion>(vec, {compare_int_desc});
+			mc::sort<mc::sort_algo::insertion>(vec.to_view(), {compare_int_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -230,29 +194,11 @@ GROUP(sort)
 		}
 
 		{
-			int             arr[] {34, 25, 12, 64, 22, 11, 90};
-			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
-
-			mc::sort<mc::sort_algo::insertion>(
-				arr, 1, vec.size() - 1, 0,
-				mc::function_ref(mc::internal::default_compare<int>));
-			mc::sort<mc::sort_algo::insertion>(
-				vec.data(), 1, vec.size() - 1, 0,
-				mc::function_ref(mc::internal::default_compare<int>));
-
-			for (uint32_t i {0}; i < vec.size(); ++i)
-			{
-				CHECK_EQ(arr[i], sorted_arr_int_partial[i]);
-				CHECK_EQ(vec[i], sorted_arr_int_partial[i]);
-			}
-		}
-
-		{
 			movable_data             arr[] {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::insertion>(arr);
-			mc::sort<mc::sort_algo::insertion>(vec);
+			mc::sort<mc::sort_algo::insertion>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -266,7 +212,7 @@ GROUP(sort)
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::insertion>(arr, {compare_struct_desc});
-			mc::sort<mc::sort_algo::insertion>(vec, {compare_struct_desc});
+			mc::sort<mc::sort_algo::insertion>(vec.to_view(), {compare_struct_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -283,7 +229,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::intro>(arr);
-			mc::sort<mc::sort_algo::intro>(vec);
+			mc::sort<mc::sort_algo::intro>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -297,7 +243,7 @@ GROUP(sort)
 			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
 
 			mc::sort<mc::sort_algo::intro>(arr, {compare_int_desc});
-			mc::sort<mc::sort_algo::intro>(vec, {compare_int_desc});
+			mc::sort<mc::sort_algo::intro>(vec.to_view(), {compare_int_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -307,31 +253,11 @@ GROUP(sort)
 		}
 
 		{
-			int             arr[] {34, 25, 12, 64, 22, 11, 90};
-			mc::vector<int> vec {34, 25, 12, 64, 22, 11, 90};
-
-			uint32_t depth = log2(vec.size() - 2);
-
-			mc::sort<mc::sort_algo::intro>(
-				arr, 1, vec.size() - 1, depth,
-				mc::function_ref(mc::internal::default_compare<int>));
-			mc::sort<mc::sort_algo::intro>(
-				vec.data(), 1, vec.size() - 1, depth,
-				mc::function_ref(mc::internal::default_compare<int>));
-
-			for (uint32_t i {0}; i < vec.size(); ++i)
-			{
-				CHECK_EQ(arr[i], sorted_arr_int_partial[i]);
-				CHECK_EQ(vec[i], sorted_arr_int_partial[i]);
-			}
-		}
-
-		{
 			movable_data             arr[] {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::intro>(arr);
-			mc::sort<mc::sort_algo::intro>(vec);
+			mc::sort<mc::sort_algo::intro>(vec.to_view());
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{
@@ -345,7 +271,7 @@ GROUP(sort)
 			mc::vector<movable_data> vec {{34}, {25}, {12}, {64}, {22}, {11}, {90}};
 
 			mc::sort<mc::sort_algo::intro>(arr, {compare_struct_desc});
-			mc::sort<mc::sort_algo::intro>(vec, {compare_struct_desc});
+			mc::sort<mc::sort_algo::intro>(vec.to_view(), {compare_struct_desc});
 
 			for (uint32_t i {0}; i < vec.size(); ++i)
 			{

@@ -30,6 +30,10 @@ namespace mc
 		char const* data() const&;
 
 		operator string_view() const&;
+		operator mut_string_view() &;
+
+		string_view     to_view() const&;
+		mut_string_view to_view() &;
 
 		char&       operator[](uint32_t pos) &;
 		char const& operator[](uint32_t pos) const&;
@@ -140,11 +144,14 @@ namespace mc
 
 		// Delete const rvalue version of these functions, to prevent implicit conversion
 		// from rvalue to const lvalue
-		char const* data() const&& = delete;
-					operator string_view() const&& = delete;
-		char const& operator[](uint32_t pos) const&& = delete;
-		char const& front() const&& = delete;
-		char const& back() const&& = delete;
+		char const*     data() const&& = delete;
+						operator string_view() const&& = delete;
+						operator mut_string_view() && = delete;
+		string_view     to_view() const&& = delete;
+		mut_string_view to_view() && = delete;
+		char const&     operator[](uint32_t pos) const&& = delete;
+		char const&     front() const&& = delete;
+		char const&     back() const&& = delete;
 
 	private:
 		void realloc(uint32_t cap, bool precise);

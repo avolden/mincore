@@ -30,7 +30,9 @@ GROUP(array_view)
 
 		delete[] arr_heap;
 
-		ctor_ilist({0, 1, 2, 3, 4});
+		ctor_ilist({
+			{0, 1, 2, 3, 4}
+        });
 	}
 
 	TEST(subarr)

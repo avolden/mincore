@@ -1,16 +1,14 @@
 #pragma once
 
+#include "array_view.hh"
 #include "concepts.hh"
 #include "function_ref.hh"
-// #include "vector.hh"
 
 #include <math.h>
 #include <stdint.h>
 
 namespace mc
 {
-	template <internal::vector_type T>
-	class vector;
 
 	enum class sort_algo
 	{
@@ -35,17 +33,18 @@ namespace mc
 			requires sortable<T> && comparable<T>;
 	}
 
-	template <sort_algo alg = sort_algo::intro, sortable T>
-	void sort(mc::vector<T>& v, function_ref<bool(T&, T&)> compare =
-	                                function_ref(internal::default_compare<T>));
-
-	template <sort_algo alg = sort_algo::intro, sortable T, size_t N>
-	void sort(T (&arr)[N],
-	          function_ref<bool(T&, T&)> compare = internal::default_compare<T>);
+	template <sort_algo alg = sort_algo::intro, sortable T, uint32_t N>
+	void sort(T (&arr)[N], function_ref<bool(T&, T&)> compare =
+	                           function_ref(internal::default_compare<T>));
 
 	template <sort_algo alg = sort_algo::intro, sortable T>
-	void sort(T* arr, uint32_t size,
-	          function_ref<bool(T&, T&)> compare = internal::default_compare<T>);
+	void
+	sort(T* arr, uint32_t size,
+	     function_ref<bool(T&, T&)> compare = function_ref(internal::default_compare<T>));
+
+	template <sort_algo alg = sort_algo::intro, sortable T>
+	void sort(mut_array_view<T> arr, function_ref<bool(T&, T&)> compare =
+	                                     function_ref(internal::default_compare<T>));
 
 	template <sort_algo alg = sort_algo::intro, sortable T>
 	void sort(T* arr, uint32_t start, uint32_t end, uint32_t depth,
@@ -112,34 +111,26 @@ namespace mc
 		}
 	}
 
-	template <sort_algo alg, sortable T>
-	void sort(mc::vector<T>& v, function_ref<bool(T&, T&)> compare)
-	{
-		uint32_t depth {0};
-		if constexpr (alg == sort_algo::intro)
-			depth = log2(v.size());
-
-		sort<alg>(v.data(), 0, v.size(), depth, compare);
-	}
-
-	template <sort_algo alg, sortable T, size_t N>
+	template <sort_algo alg, sortable T, uint32_t N>
 	void sort(T (&arr)[N], function_ref<bool(T&, T&)> compare)
 	{
-		uint32_t depth {0};
-		if constexpr (alg == sort_algo::intro)
-			depth = log2(N);
-
-		sort<alg>(arr, 0, N, depth, compare);
+		sort<alg, T>({arr}, compare);
 	}
 
 	template <sort_algo alg, sortable T>
 	void sort(T* arr, uint32_t size, function_ref<bool(T&, T&)> compare)
 	{
+		sort<alg, T>({arr, size}, compare);
+	}
+
+	template <sort_algo alg, sortable T>
+	void sort(mut_array_view<T> arr, function_ref<bool(T&, T&)> compare)
+	{
 		uint32_t depth {0};
 		if constexpr (alg == sort_algo::intro)
-			depth = log2(size);
+			depth = log2(arr.size());
 
-		sort<alg>(arr, 0, size, depth, compare);
+		sort<alg>(arr.data(), 0, arr.size(), depth, compare);
 	}
 
 	template <sort_algo alg, sortable T>

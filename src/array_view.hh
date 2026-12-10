@@ -23,8 +23,6 @@ namespace mc
 		template <uint32_t N>
 		constexpr array_view_impl(S::type (&arr)[N]);
 		constexpr array_view_impl(S::ptr data, uint32_t len);
-		constexpr array_view_impl(std::initializer_list<T> ilist)
-			requires constant<typename S::type>;
 
 		constexpr bool     empty() const;
 		constexpr uint32_t size() const;
@@ -69,9 +67,6 @@ namespace mc
 	template <typename T>
 	array_view_impl(T const*, uint32_t)
 		-> array_view_impl<T, internal::array_view_types<T>>;
-	template <typename T>
-	array_view_impl(std::initializer_list<T>)
-		-> array_view_impl<T, internal::array_view_types<T>>;
 
 	template <typename T>
 	using mut_array_view = array_view_impl<T, internal::mut_array_view_types<T>>;
@@ -105,13 +100,6 @@ namespace mc
 	constexpr array_view_impl<T, S>::array_view_impl(S::ptr data, uint32_t len)
 	: arr_ {data}
 	, len_ {len}
-	{}
-
-	template <typename T, typename S>
-	constexpr array_view_impl<T, S>::array_view_impl(std::initializer_list<T> ilist)
-		requires constant<typename S::type>
-	: arr_ {ilist.begin()}
-	, len_ {static_cast<uint32_t>(ilist.size())}
 	{}
 
 	template <typename T, typename S>

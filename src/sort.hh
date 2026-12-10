@@ -49,7 +49,7 @@ namespace mc
 
 	template <sort_algo alg = sort_algo::intro, sortable T>
 	void sort(T* arr, uint32_t start, uint32_t end, uint32_t depth,
-	          function_ref<bool(T&, T&)>& compare);
+	          function_ref<bool(T&, T&)> compare);
 }
 
 namespace mc
@@ -144,18 +144,18 @@ namespace mc
 
 	template <sort_algo alg, sortable T>
 	void sort(T* arr, uint32_t start, uint32_t end, uint32_t depth,
-	          function_ref<bool(T&, T&)>& compare)
+	          function_ref<bool(T&, T&)> compare)
 	{
 		if constexpr (alg == sort_algo::heap)
 		{
 			for (uint32_t i = (end - start) / 2; i > 0; --i)
-				internal::heapify(arr, end - start, i - 1, compare);
+				internal::heapify(arr + start, end - start, i - 1, compare);
 
 			for (uint32_t i = end - start; i > 1; --i)
 			{
-				internal::swap(arr[0], arr[i - 1]);
+				internal::swap(arr[start], arr[start + i - 1]);
 
-				internal::heapify(arr, i - 1, 0, compare);
+				internal::heapify(arr + start, i - 1, 0, compare);
 			}
 		}
 		else if constexpr (alg == sort_algo::quick)
@@ -175,7 +175,7 @@ namespace mc
 				T        key {static_cast<T&&>(arr[i])};
 				uint32_t j {i};
 
-				while (j > 0 && !compare(arr[j - 1], key))
+				while (j > start && compare(key, arr[j - 1]))
 				{
 					arr[j] = static_cast<T&&>(arr[j - 1]);
 					--j;

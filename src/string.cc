@@ -1,6 +1,7 @@
 #include "string.hh"
 
 #include "alloc.hh"
+#include "internal/str_ops.hh"
 
 #include <cstring>
 #include <string.h>
@@ -607,37 +608,23 @@ namespace mc
 			count = strlen(str);
 		count = count & ~is_large_flag;
 
-		uint32_t len = LEN(*this) < count ? LEN(*this) : count;
-		int32_t  res = strncmp(DATA(*this), str, len);
-
-		if (res == 0)
-		{
-			if (LEN(*this) < count)
-				return -1;
-			else if (LEN(*this) > count)
-				return 1;
-		}
-
-		return res;
+		return internal::str_ops::compare(DATA(*this), LEN(*this), str, count);
 	}
 
 	int32_t string::compare(string const& str) const
 	{
-		return compare(DATA(str), LEN(str));
+		return internal::str_ops::compare(DATA(*this), LEN(*this), DATA(str), LEN(str));
 	}
 
 	int32_t string::compare(string_view str) const
 	{
-		return compare(str.data(), str.size());
+		return internal::str_ops::compare(DATA(*this), LEN(*this), str.data(),
+		                                  str.size());
 	}
 
 	bool string::starts_with(char c, uint32_t count) const
 	{
-		char const* data = DATA(*this);
-		for (uint32_t i {0}; i < count; ++i)
-			if (data[i] != c)
-				return false;
-		return true;
+		return internal::str_ops::starts_with(DATA(*this), c, count);
 	}
 
 	bool string::starts_with(char const* str, uint32_t count) const
@@ -646,27 +633,22 @@ namespace mc
 			count = strlen(str);
 		count = count & ~is_large_flag;
 
-		return strncmp(DATA(*this), str, count) == 0;
+		return internal::str_ops::starts_with(DATA(*this), str, count);
 	}
 
 	bool string::starts_with(string const& str) const
 	{
-		return starts_with(DATA(str), LEN(str));
+		return internal::str_ops::starts_with(DATA(*this), DATA(str), LEN(str));
 	}
 
 	bool string::starts_with(string_view str) const
 	{
-		return starts_with(str.data(), str.size());
+		return internal::str_ops::starts_with(DATA(*this), str.data(), str.size());
 	}
 
 	bool string::ends_with(char c, uint32_t count) const
 	{
-		uint32_t    len = LEN(*this);
-		char const* data = DATA(*this);
-		for (uint32_t i {LEN(*this)}; i > len - count; --i)
-			if (data[i - 1] != c)
-				return false;
-		return true;
+		return internal::str_ops::ends_with(DATA(*this), LEN(*this), c, count);
 	}
 
 	bool string::ends_with(char const* str, uint32_t count) const
@@ -674,34 +656,24 @@ namespace mc
 		if (count == UINT32_MAX)
 			count = strlen(str);
 		count = count & ~is_large_flag;
-		return strncmp(DATA(*this) + LEN(*this) - count, str, count) == 0;
+
+		return internal::str_ops::ends_with(DATA(*this), LEN(*this), str, count);
 	}
 
 	bool string::ends_with(string const& str) const
 	{
-		return ends_with(DATA(str), LEN(str));
+		return internal::str_ops::ends_with(DATA(*this), LEN(*this), DATA(str), LEN(str));
 	}
 
 	bool string::ends_with(string_view str) const
 	{
-		return ends_with(str.data(), str.size());
+		return internal::str_ops::ends_with(DATA(*this), LEN(*this), str.data(),
+		                                    str.size());
 	}
 
 	bool string::contains(char c, uint32_t count) const
 	{
-		uint32_t crt_count {0};
-		for (uint32_t i {0}; i < LEN(*this); ++i)
-		{
-			if (DATA(*this)[i] == c)
-			{
-				++crt_count;
-				if (crt_count == count)
-					return true;
-			}
-			else
-				crt_count = 0;
-		}
-		return false;
+		return internal::str_ops::contains(DATA(*this), LEN(*this), c, count);
 	}
 
 	bool string::contains(char const* str, uint32_t count) const
@@ -710,49 +682,23 @@ namespace mc
 			count = strlen(str);
 		count = count & ~is_large_flag;
 
-		if (count > LEN(*this) || count == 0)
-			return false;
-
-		for (uint32_t i {0}, j {0}; i < LEN(*this); ++i)
-		{
-			if (LEN(*this) - i < count - j)
-				return false;
-
-			if (DATA(*this)[i] == str[j])
-			{
-				++j;
-				if (j == count)
-					return true;
-			}
-			else
-				j = 0;
-		}
-		return false;
+		return internal::str_ops::contains(DATA(*this), LEN(*this), str, count);
 	}
 
 	bool string::contains(string const& str) const
 	{
-		return contains(DATA(str), LEN(str));
+		return internal::str_ops::contains(DATA(*this), LEN(*this), DATA(str), LEN(str));
 	}
 
 	bool string::contains(string_view str) const
 	{
-		return contains(str.data(), str.size());
+		return internal::str_ops::contains(DATA(*this), LEN(*this), str.data(),
+		                                   str.size());
 	}
 
 	uint32_t string::find(char c, uint32_t pos, uint32_t count) const
 	{
-		uint32_t crt_count {0};
-		for (uint32_t i {pos}; i < LEN(*this); ++i)
-		{
-			if (DATA(*this)[i] == c)
-			{
-				++crt_count;
-				if (crt_count == count)
-					return i - (crt_count - 1);
-			}
-		}
-		return UINT32_MAX;
+		return internal::str_ops::find(DATA(*this), LEN(*this), pos, c, count);
 	}
 
 	uint32_t string::find(char const* str, uint32_t pos, uint32_t count) const
@@ -761,67 +707,26 @@ namespace mc
 			count = strlen(str);
 		count = count & ~is_large_flag;
 
-		char const* data {DATA(*this)};
-		uint32_t    size {LEN(*this)};
-
-		char const* data2 {str};
-
-		if (count > size - pos || count == 0)
-			return UINT32_MAX;
-
-		uint32_t max_len {size - count + 1};
-		char     first_char {data2[0]};
-
-		while (pos < max_len)
-		{
-			while ((data[pos] != first_char) && (pos < max_len))
-				++pos;
-
-			uint32_t j {1}, k {pos + 1};
-			while (data[k] == data2[j])
-			{
-				++j;
-				++k;
-
-				if (k == pos + count)
-					return pos;
-
-				if (k == size)
-					return UINT32_MAX;
-			}
-
-			++pos;
-		}
-
-		return UINT32_MAX;
+		return internal::str_ops::find(DATA(*this), LEN(*this), pos, str, count);
 	}
 
 	uint32_t string::find(string const& str, uint32_t pos) const
 	{
-		return find(DATA(str), pos, LEN(str));
+		return internal::str_ops::find(DATA(*this), LEN(*this), pos, DATA(str), LEN(str));
 	}
 
 	uint32_t string::find(string_view str, uint32_t pos) const
 	{
-		return find(str.data(), pos, str.size());
+		return internal::str_ops::find(DATA(*this), LEN(*this), pos, str.data(),
+		                               str.size());
 	}
 
 	uint32_t string::rfind(char c, uint32_t pos, uint32_t count) const
 	{
 		if (pos == UINT32_MAX)
-			pos = LEN(*this) - 1;
+			pos = LEN(*this);
 
-		uint32_t crt_count {0};
-		for (uint32_t i {pos + 1}; i > 0; --i)
-		{
-			if (DATA(*this)[i - 1] == c)
-			{
-				++crt_count;
-				if (crt_count == count)
-					return i - crt_count;
-			}
-		}
-		return UINT32_MAX;
+		return internal::str_ops::rfind(DATA(*this), pos, c, count);
 	}
 
 	uint32_t string::rfind(char const* str, uint32_t pos, uint32_t count) const
@@ -830,74 +735,41 @@ namespace mc
 			count = strlen(str);
 		count = count & ~is_large_flag;
 
-		char const* data {DATA(*this)};
-		uint32_t    size {LEN(*this)};
-
-		char const* data2 {str};
-
 		if (pos == UINT32_MAX)
-			pos = size;
+			pos = LEN(*this);
 
-		if (count + 1 > pos || count == 0)
-			return UINT32_MAX;
-
-		char first_char {data2[count - 1]};
-
-		while (pos > 0)
-		{
-			while ((pos > 0) && (data[pos - 1] != first_char))
-				--pos;
-
-			if (pos == 0)
-				return UINT32_MAX;
-
-			uint32_t j {count - 1}, k {pos - 1};
-			while (data[k - 1] == data2[j - 1])
-			{
-				--j;
-				--k;
-
-				if (k == pos - count)
-					return k;
-
-				if (k == 0)
-					return UINT32_MAX;
-			}
-
-			--pos;
-		}
-		return UINT32_MAX;
+		return internal::str_ops::rfind(DATA(*this), pos, str, count);
 	}
 
 	uint32_t string::rfind(string const& str, uint32_t pos) const
 	{
-		return rfind(DATA(str), pos, LEN(str));
+		if (pos == UINT32_MAX)
+			pos = LEN(*this);
+
+		return internal::str_ops::rfind(DATA(*this), pos, DATA(str), LEN(str));
 	}
 
 	uint32_t string::rfind(string_view str, uint32_t pos) const
 	{
-		return rfind(str.data(), pos, str.size());
+		if (pos == UINT32_MAX)
+			pos = LEN(*this);
+
+		return internal::str_ops::rfind(DATA(*this), pos, str.data(), str.size());
 	}
 
 	bool string::operator==(string const& str) const
 	{
-		if (LEN(*this) != LEN(str))
-			return false;
-		return strncmp(DATA(*this), DATA(str), LEN(*this)) == 0;
+		return internal::str_ops::equal(DATA(*this), LEN(*this), DATA(str), LEN(str));
 	}
 
 	bool string::operator==(string_view str) const
 	{
-		if (LEN(*this) != str.size())
-			return false;
-		return strncmp(DATA(*this), str.data(), LEN(*this)) == 0;
+		return internal::str_ops::equal(DATA(*this), LEN(*this), str.data(), str.size());
 	}
 
 	bool string::operator==(char const* str) const
 	{
-		if (LEN(*this) != strlen(str))
-			return false;
-		return strncmp(DATA(*this), str, LEN(*this)) == 0;
+		return internal::str_ops::equal(DATA(*this), LEN(*this), str, strlen(str));
 	}
 
 	std::strong_ordering string::operator<=>(string const& str) const

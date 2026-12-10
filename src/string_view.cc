@@ -1,9 +1,15 @@
 #include "string_view.hh"
+#include "internal/str_ops.hh"
 
 #include <string.h>
 
 namespace mc
 {
+	string_view::string_view(mut_string_view const& other)
+	: str_ {other.str_}
+	, len_ {other.len_}
+	{}
+
 	string_view::string_view(char const* str, uint32_t size)
 	: str_ {str}
 	{
@@ -61,144 +67,68 @@ namespace mc
 
 	int32_t string_view::compare(string_view str) const
 	{
-		uint32_t len = len_ < str.len_ ? len_ : str.len_;
-		int32_t  res = strncmp(str_, str.str_, len);
-
-		if (res == 0)
-		{
-			if (len_ < str.len_)
-				return -1;
-			else if (len_ > str.len_)
-				return 1;
-		}
-
-		return res;
+		return internal::str_ops::compare(str_, len_, str.str_, str.len_);
 	}
 
 	bool string_view::starts_with(string_view str) const
 	{
-		return strncmp(str_, str.str_, str.len_) == 0;
+		return internal::str_ops::starts_with(str_, str.str_, str.len_);
 	}
 
 	bool string_view::starts_with(char c) const
 	{
-		return str_[0] == c;
+		return internal::str_ops::starts_with(str_, c, 1);
 	}
 
 	bool string_view::ends_with(string_view str) const
 	{
-		return strncmp(str_ + len_ - str.len_, str.str_, str.len_) == 0;
+		return internal::str_ops::ends_with(str_, len_, str.str_, str.len_);
 	}
 
 	bool string_view::ends_with(char c) const
 	{
-		return str_[len_ - 1] == c;
+		return internal::str_ops::ends_with(str_, len_, c, 1);
 	}
 
 	bool string_view::contains(string_view str) const
 	{
-		if (str.len_ > len_ || str.len_ == 0)
-			return false;
-
-		for (uint32_t i {0}, j {0}; i < len_; ++i)
-		{
-			if (len_ - i < str.len_ - j)
-				return false;
-
-			if (str_[i] == str.str_[j])
-			{
-				++j;
-				if (j == str.len_)
-					return true;
-			}
-			else
-				j = 0;
-		}
-		return false;
+		return internal::str_ops::contains(str_, len_, str.str_, str.len_);
 	}
 
 	bool string_view::contains(char c) const
 	{
-		for (uint32_t i {0}; i < len_; ++i)
-			if (str_[i] == c)
-				return true;
-		return false;
+		return internal::str_ops::contains(str_, len_, c, 1);
 	}
 
-	uint32_t string_view::find(string_view str, uint32_t idx) const
+	uint32_t string_view::find(string_view str, uint32_t pos) const
 	{
-		if (str.len_ > len_ - idx || str.len_ == 0)
-			return UINT32_MAX;
-
-		uint32_t match = 0;
-		for (uint32_t i {idx}, j {0}; i < len_; ++i)
-		{
-			if (len_ - i < str.len_ - j)
-				return UINT32_MAX;
-
-			if (str_[i] == str.str_[j])
-			{
-				if (j == 0)
-					match = i;
-				++j;
-				if (j == str.len_)
-					return match;
-			}
-			else
-				j = 0;
-		}
-		return UINT32_MAX;
+		return internal::str_ops::find(str_, len_, pos, str.str_, str.len_);
 	}
 
-	uint32_t string_view::find(char c, uint32_t idx) const
+	uint32_t string_view::find(char c, uint32_t pos) const
 	{
-		for (uint32_t i {idx}; i < len_; ++i)
-			if (str_[i] == c)
-				return i;
-		return UINT32_MAX;
+		return internal::str_ops::find(str_, len_, pos, c, 1);
 	}
 
-	uint32_t string_view::rfind(string_view str, uint32_t idx) const
+	uint32_t string_view::rfind(string_view str, uint32_t pos) const
 	{
-		if (idx == UINT32_MAX)
-			idx = len_ - 1;
+		if (pos == UINT32_MAX)
+			pos = len_;
 
-		if (str.len_ > idx || str.len_ == 0)
-			return UINT32_MAX;
-
-		for (uint32_t i {idx + 1}, j {str.len_}; i > 0; --i)
-		{
-			if (i < j)
-				return UINT32_MAX;
-
-			if (str_[i - 1] == str.str_[j - 1])
-			{
-				--j;
-				if (j == 0)
-					return i - 1;
-			}
-			else
-				j = str.len_;
-		}
-		return UINT32_MAX;
+		return internal::str_ops::rfind(str_, pos, str.str_, str.len_);
 	}
 
-	uint32_t string_view::rfind(char c, uint32_t idx) const
+	uint32_t string_view::rfind(char c, uint32_t pos) const
 	{
-		if (idx == UINT32_MAX)
-			idx = len_ - 1;
+		if (pos == UINT32_MAX)
+			pos = len_;
 
-		for (uint32_t i {idx + 1}; i > 0; --i)
-			if (str_[i - 1] == c)
-				return i - 1;
-		return UINT32_MAX;
+		return internal::str_ops::rfind(str_, pos, c, 1);
 	}
 
 	bool string_view::operator==(string_view str) const
 	{
-		if (len_ != str.len_)
-			return false;
-		return strncmp(str_, str.str_, len_) == 0;
+		return internal::str_ops::equal(str_, len_, str.str_, str.len_);
 	}
 
 	std::strong_ordering string_view::operator<=>(string_view str) const
@@ -215,4 +145,154 @@ namespace mc
 		else
 			return std::strong_ordering::equivalent;
 	}
-}
+
+	mut_string_view::mut_string_view(char* str, uint32_t size)
+	: str_ {str}
+	{
+		if (size == UINT32_MAX)
+			len_ = strlen(str);
+		else
+			len_ = size;
+	}
+
+	bool mut_string_view::empty() const
+	{
+		return len_ == 0;
+	}
+
+	uint32_t mut_string_view::size() const
+	{
+		return len_;
+	}
+
+	char* mut_string_view::data() const
+	{
+		return str_;
+	}
+
+	char& mut_string_view::operator[](uint32_t idx) const
+	{
+		return str_[idx];
+	}
+
+	char& mut_string_view::front() const
+	{
+		return str_[0];
+	}
+
+	char& mut_string_view::back() const
+	{
+		return str_[len_ - 1];
+	}
+
+	void mut_string_view::remove_prefix(uint32_t size)
+	{
+		str_ += size;
+		len_ -= size;
+	}
+
+	void mut_string_view::remove_suffix(uint32_t size)
+	{
+		len_ -= size;
+	}
+
+	mut_string_view mut_string_view::substr(uint32_t idx, uint32_t size) const
+	{
+		return {str_ + idx, size};
+	}
+
+	int32_t mut_string_view::compare(string_view str) const
+	{
+		return internal::str_ops::compare(str_, len_, str.str_, str.len_);
+	}
+
+	bool mut_string_view::starts_with(string_view str) const
+	{
+		return internal::str_ops::starts_with(str_, str.str_, str.len_);
+	}
+
+	bool mut_string_view::starts_with(char c) const
+	{
+		return internal::str_ops::starts_with(str_, c, 1);
+	}
+
+	bool mut_string_view::ends_with(string_view str) const
+	{
+		return internal::str_ops::ends_with(str_, len_, str.str_, str.len_);
+	}
+
+	bool mut_string_view::ends_with(char c) const
+	{
+		return internal::str_ops::ends_with(str_, len_, c, 1);
+	}
+
+	bool mut_string_view::contains(string_view str) const
+	{
+		return internal::str_ops::contains(str_, len_, str.str_, str.len_);
+	}
+
+	bool mut_string_view::contains(char c) const
+	{
+		return internal::str_ops::contains(str_, len_, c, 1);
+	}
+
+	uint32_t mut_string_view::find(string_view str, uint32_t pos) const
+	{
+		return internal::str_ops::find(str_, len_, pos, str.str_, str.len_);
+	}
+
+	uint32_t mut_string_view::find(char c, uint32_t pos) const
+	{
+		return internal::str_ops::find(str_, len_, pos, c, 1);
+	}
+
+	uint32_t mut_string_view::rfind(string_view str, uint32_t pos) const
+	{
+		if (pos == UINT32_MAX)
+			pos = len_;
+
+		return internal::str_ops::rfind(str_, pos, str.str_, str.len_);
+	}
+
+	uint32_t mut_string_view::rfind(char c, uint32_t pos) const
+	{
+		if (pos == UINT32_MAX)
+			pos = len_;
+
+		return internal::str_ops::rfind(str_, pos, c, 1);
+	}
+
+	bool mut_string_view::operator==(string_view str) const
+	{
+		return internal::str_ops::equal(str_, len_, str.str_, str.len_);
+	}
+
+	bool mut_string_view::operator==(mut_string_view str) const
+	{
+		return internal::str_ops::equal(str_, len_, str.str_, str.len_);
+	}
+
+	std::strong_ordering mut_string_view::operator<=>(string_view str) const
+	{
+		int32_t res = compare(str);
+
+		if (res > 0)
+			return std::strong_ordering::greater;
+		else if (res < 0)
+			return std::strong_ordering::less;
+		else
+			return std::strong_ordering::equivalent;
+	}
+
+	std::strong_ordering mut_string_view::operator<=>(mut_string_view str) const
+	{
+		int32_t res = compare(str);
+
+		if (res > 0)
+			return std::strong_ordering::greater;
+		else if (res < 0)
+			return std::strong_ordering::less;
+		else
+			return std::strong_ordering::equivalent;
+	}
+} // namespace mc

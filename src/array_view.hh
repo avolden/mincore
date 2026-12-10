@@ -2,101 +2,158 @@
 
 #include <stdint.h>
 
+#include "concepts.hh"
 #include "initializer_list.hh"
 
 using nullptr_t = decltype(nullptr);
 
 namespace mc
 {
-	template <typename T>
-	class array_view
+	template <typename T, typename S>
+	class array_view_impl
 	{
 	public:
-		constexpr array_view() = default;
-		constexpr array_view(nullptr_t) = delete;
-		constexpr array_view(nullptr_t, uint32_t) = delete;
+		constexpr array_view_impl() = default;
+		constexpr array_view_impl(nullptr_t) = delete;
+		constexpr array_view_impl(nullptr_t, uint32_t) = delete;
 
-		template <uint32_t S>
-		constexpr array_view(T const (&arr)[S]);
-		constexpr array_view(T const* data, uint32_t size);
-		constexpr array_view(std::initializer_list<T> ilist);
+		template <typename S2>
+		constexpr array_view_impl(array_view_impl<T, S2> const& other)
+			requires(constant<typename S::type> && !constant<typename S2::type>);
+		template <uint32_t N>
+		constexpr array_view_impl(S::type (&arr)[N]);
+		constexpr array_view_impl(S::ptr data, uint32_t len);
+		constexpr array_view_impl(std::initializer_list<T> ilist)
+			requires constant<typename S::type>;
 
 		constexpr bool     empty() const;
 		constexpr uint32_t size() const;
-		constexpr T const* data() const;
+		constexpr S::ptr   data() const;
 
-		constexpr T const& operator[](uint32_t idx) const;
-		constexpr T const& front() const;
-		constexpr T const& back() const;
+		constexpr S::ref operator[](uint32_t idx) const;
+		constexpr S::ref front() const;
+		constexpr S::ref back() const;
 
-		constexpr array_view<T> subarr(uint32_t idx, uint32_t size);
+		constexpr array_view_impl<T, S> subarr(uint32_t idx, uint32_t len) const;
 
 	private:
-		T const* arr_ {nullptr};
-		uint32_t size_ {0};
+		S::ptr   arr_ {nullptr};
+		uint32_t len_ {0};
 	};
+
+	namespace internal
+	{
+		template <typename T>
+		struct mut_array_view_types
+		{
+			using type = T;
+			using ptr = T*;
+			using ref = T&;
+		};
+
+		template <typename T>
+		struct array_view_types
+		{
+			using type = T const;
+			using ptr = T const*;
+			using ref = T const&;
+		};
+	}
+
+	template <typename T>
+	using array_view = array_view_impl<T, internal::array_view_types<T>>;
+
+	// Deduction guides for array_view
+	template <typename T>
+	array_view_impl(T const*) -> array_view_impl<T, internal::array_view_types<T>>;
+	template <typename T>
+	array_view_impl(T const*, uint32_t)
+		-> array_view_impl<T, internal::array_view_types<T>>;
+	template <typename T>
+	array_view_impl(std::initializer_list<T>)
+		-> array_view_impl<T, internal::array_view_types<T>>;
+
+	template <typename T>
+	using mut_array_view = array_view_impl<T, internal::mut_array_view_types<T>>;
+
+	// Deduction guides for mut_array_view
+	template <typename T>
+	array_view_impl(T*) -> array_view_impl<T, internal::mut_array_view_types<T>>;
+	template <typename T>
+	array_view_impl(T*, uint32_t)
+		-> array_view_impl<T, internal::mut_array_view_types<T>>;
 }
 
 namespace mc
 {
-	template <typename T>
-	template <uint32_t S>
-	constexpr array_view<T>::array_view(T const (&arr)[S])
+	template <typename T, typename S>
+	template <typename S2>
+	constexpr array_view_impl<T, S>::array_view_impl(array_view_impl<T, S2> const& other)
+		requires(constant<typename S::type> && !constant<typename S2::type>)
+	: arr_ {other.data()}
+	, len_ {other.size()}
+	{}
+
+	template <typename T, typename S>
+	template <uint32_t N>
+	constexpr array_view_impl<T, S>::array_view_impl(S::type (&arr)[N])
 	: arr_ {arr}
-	, size_ {S}
+	, len_ {N}
 	{}
 
-	template <typename T>
-	constexpr array_view<T>::array_view(T const* data, uint32_t size)
+	template <typename T, typename S>
+	constexpr array_view_impl<T, S>::array_view_impl(S::ptr data, uint32_t len)
 	: arr_ {data}
-	, size_ {size}
+	, len_ {len}
 	{}
 
-	template <typename T>
-	constexpr array_view<T>::array_view(std::initializer_list<T> ilist)
+	template <typename T, typename S>
+	constexpr array_view_impl<T, S>::array_view_impl(std::initializer_list<T> ilist)
+		requires constant<typename S::type>
 	: arr_ {ilist.begin()}
-	, size_ {static_cast<uint32_t>(ilist.size())}
+	, len_ {static_cast<uint32_t>(ilist.size())}
 	{}
 
-	template <typename T>
-	constexpr bool array_view<T>::empty() const
+	template <typename T, typename S>
+	constexpr bool array_view_impl<T, S>::empty() const
 	{
-		return size_ == 0;
+		return len_ == 0;
 	}
 
-	template <typename T>
-	constexpr uint32_t array_view<T>::size() const
+	template <typename T, typename S>
+	constexpr uint32_t array_view_impl<T, S>::size() const
 	{
-		return size_;
+		return len_;
 	}
 
-	template <typename T>
-	constexpr T const* array_view<T>::data() const
+	template <typename T, typename S>
+	constexpr S::ptr array_view_impl<T, S>::data() const
 	{
 		return arr_;
 	}
 
-	template <typename T>
-	constexpr T const& array_view<T>::operator[](uint32_t idx) const
+	template <typename T, typename S>
+	constexpr S::ref array_view_impl<T, S>::operator[](uint32_t idx) const
 	{
 		return arr_[idx];
 	}
 
-	template <typename T>
-	constexpr T const& array_view<T>::front() const
+	template <typename T, typename S>
+	constexpr S::ref array_view_impl<T, S>::front() const
 	{
 		return arr_[0];
 	}
 
-	template <typename T>
-	constexpr T const& array_view<T>::back() const
+	template <typename T, typename S>
+	constexpr S::ref array_view_impl<T, S>::back() const
 	{
-		return arr_[size_ - 1];
+		return arr_[len_ - 1];
 	}
 
-	template <typename T>
-	constexpr array_view<T> array_view<T>::subarr(uint32_t idx, uint32_t size)
+	template <typename T, typename S>
+	constexpr array_view_impl<T, S> array_view_impl<T, S>::subarr(uint32_t idx,
+	                                                              uint32_t len) const
 	{
-		return {arr_ + idx, size};
+		return {arr_ + idx, len};
 	}
 }

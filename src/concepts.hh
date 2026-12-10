@@ -50,6 +50,9 @@ namespace mc
 	                          assignable_from<T&, T const>;
 
 	template <typename T>
+	concept constant = __is_const(T);
+
+	template <typename T>
 	concept integral = __is_integral(T);
 
 	template <typename T>

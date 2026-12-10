@@ -17,6 +17,7 @@ namespace mc
 		constexpr T const* data() const&;
 
 		constexpr operator array_view<T>() const;
+		constexpr operator mut_array_view<T>();
 
 		constexpr T&       operator[](uint32_t idx) &;
 		constexpr T const& operator[](uint32_t idx) const&;
@@ -63,6 +64,13 @@ namespace mc
 	template <typename T, uint32_t S>
 		requires(S > 0)
 	constexpr array<T, S>::operator array_view<T>() const
+	{
+		return {arr_, S};
+	}
+
+	template <typename T, uint32_t S>
+		requires(S > 0)
+	constexpr array<T, S>::operator mut_array_view<T>()
 	{
 		return {arr_, S};
 	}

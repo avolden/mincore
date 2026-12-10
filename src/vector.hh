@@ -40,6 +40,7 @@ namespace mc
 		T const* data() const&;
 
 		operator array_view<T>() const&;
+		operator mut_array_view<T>() &;
 
 		T&       operator[](uint32_t idx) &;
 		T const& operator[](uint32_t idx) const&;
@@ -91,6 +92,7 @@ namespace mc
 		// from rvalue to const lvalue
 		T const* data() const&& = delete;
 				 operator array_view<T>() const&& = delete;
+				 operator mut_array_view<T>() && = delete;
 		T const& operator[](uint32_t idx) const&& = delete;
 		T const& front() const&& = delete;
 		T const& back() const&& = delete;
@@ -203,6 +205,12 @@ namespace mc
 
 	template <internal::vector_type T>
 	vector<T>::operator array_view<T>() const&
+	{
+		return {arr_, size_};
+	}
+
+	template <internal::vector_type T>
+	vector<T>::operator mut_array_view<T>() &
 	{
 		return {arr_, size_};
 	}
